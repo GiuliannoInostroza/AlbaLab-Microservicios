@@ -1,6 +1,6 @@
 # AlbaLab-Microservicios
 
-Backend en **Spring Boot** de la app móvil [Alba Lab Conecta](https://github.com/GiuliannoInostroza/AppAlbaLab) para el caso **CORPALIV / Alba Lab** (Evaluación Parcial 4).
+Backend en **Spring Boot** de la app móvil [Alba Lab Conecta](https://github.com/GiuliannoInostroza/AppAlbaLab) para el caso **CORPALIV / Alba Lab** (Evaluación Final Transversal).
 
 ## Integrantes
 
@@ -13,7 +13,7 @@ Backend en **Spring Boot** de la app móvil [Alba Lab Conecta](https://github.co
 | Servicio | Puerto | Base de datos | Responsabilidad |
 |---|---|---|---|
 | `api-gateway` | 9090 | - | Puerta de entrada única. Revisa el token JWT y reenvía cada ruta a su microservicio |
-| `auth-service` | 9094 | `bd_users` | Registro e inicio de sesión de usuarios; entrega el token JWT |
+| `auth-service` | 9094 | `bd_users` | Registro, inicio de sesión, roles y recuperación de contraseña; entrega el token JWT |
 | `contenidos-service` | 9091 | `bd_contenidos` | Programas, productos y servicios RSE de la organización |
 | `vinculacion-service` | 9092 | `bd_vinculacion` | Solicitudes de colaboración (CRUD completo) |
 
@@ -21,14 +21,20 @@ Cada servicio de negocio tiene los paquetes `model` (entidad JPA), `dto` (lo que
 
 ## Endpoints
 
-Todos se llaman a través del gateway: `http://localhost:9090` (desde el emulador: `http://10.0.2.2:9090`). Las rutas que no son `/auth/**` necesitan el encabezado `Authorization: Bearer <token>`; sin él el gateway responde 401.
+Todos se llaman a través del gateway: `http://localhost:9090` (el teléfono llega con `adb reverse tcp:9090 tcp:9090`). Las rutas que no son `/auth/**` necesitan el encabezado `Authorization: Bearer <token>`; sin él el gateway responde 401.
+
+### Roles
+
+Hay 4 roles: `ADMIN`, `DONANTE`, `VOLUNTARIO` y `EMPRESA`. Al registrarse se elige uno de los 3 últimos; la cuenta `admin@alba.cl` / `Admin123` la crea el auth-service al arrancar (`AdminInicial.java`). El rol va dentro del token JWT (claim `role`) y el gateway lo convierte en permiso: `POST /programas` exige `ADMIN` (si no, 403).
 
 | Método | Endpoint | Servicio | Descripción |
 |---|---|---|---|
-| POST | `/auth/register` | auth-service | Crea un usuario. Cuerpo: `{"email": "...", "password": "..."}` |
-| POST | `/auth/login` | auth-service | Devuelve `{"status": "ok", "token": "..."}` o `{"status": "error", "token": ""}` |
+| POST | `/auth/register` | auth-service | Crea un usuario. Cuerpo: `{"email": "...", "password": "...", "role": "DONANTE"}` |
+| POST | `/auth/login` | auth-service | Devuelve `{"status": "ok", "token": "...", "role": "DONANTE"}` o `{"status": "error", "token": ""}` |
+| POST | `/auth/recuperar` | auth-service | Genera un código de 6 números que vence en 15 minutos. Cuerpo: `{"email": "..."}` |
+| POST | `/auth/restablecer` | auth-service | Cambia la clave con el código. Cuerpo: `{"email": "...", "codigo": "...", "password": "..."}` |
 | GET | `/programas` | contenidos-service | Lista los programas |
-| POST | `/programas` | contenidos-service | Crea un programa |
+| POST | `/programas` | contenidos-service | Crea un programa (solo `ADMIN`) |
 | GET | `/solicitudes/usuario/{correo}` | vinculacion-service | Lista las solicitudes de un usuario |
 | POST | `/solicitudes` | vinculacion-service | Crea una solicitud; queda en estado RECIBIDA con su fecha de creación |
 | PUT | `/solicitudes/{id}` | vinculacion-service | Actualiza los datos del formulario (404 si no existe) |

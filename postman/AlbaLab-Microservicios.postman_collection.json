@@ -38,6 +38,10 @@
     {
       "key": "ahora",
       "value": ""
+    },
+    {
+      "key": "codigo",
+      "value": ""
     }
   ],
   "item": [
@@ -54,7 +58,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "Crea la cuenta en bd_users.users. Si ya existe responde 'Usuario ya existe!'.",
+            "description": "Crea la cuenta. role puede ser DONANTE, VOLUNTARIO o EMPRESA (ADMIN no se puede elegir).",
             "url": {
               "raw": "{{baseUrl}}/auth/register",
               "host": [
@@ -67,7 +71,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{correo}}\",\n  \"password\": \"{{clave}}\"\n}",
+              "raw": "{\n  \"email\": \"{{correo}}\",\n  \"password\": \"{{clave}}\",\n  \"role\": \"DONANTE\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -100,7 +104,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "Devuelve el JWT y lo guarda en la variable token.",
+            "description": "Devuelve el JWT (con el rol adentro) y el rol. Guarda el token en la variable token.",
             "url": {
               "raw": "{{baseUrl}}/auth/login",
               "host": [
@@ -133,6 +137,148 @@
                   "const r = pm.response.json();",
                   "pm.test('Login correcto', () => pm.expect(r.status).to.eql('ok'));",
                   "pm.collectionVariables.set('token', r.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar sesión como ADMIN (guarda el token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "La cuenta de administrador la crea el auth-service al arrancar.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@alba.cl\",\n  \"password\": \"Admin123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test('Rol ADMIN', () => pm.expect(r.role).to.eql('ADMIN'));",
+                  "pm.collectionVariables.set('token', r.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recuperar contraseña: pedir código",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Genera un código de 6 números que vence en 15 minutos. En la app llega como notificación.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/recuperar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "recuperar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{correo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test('Código generado', () => pm.expect(r.status).to.eql('ok'));",
+                  "pm.collectionVariables.set('codigo', r.codigo);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recuperar contraseña: cambiar clave",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cambia la contraseña si el código es correcto y no venció. El código sirve una sola vez.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/restablecer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "restablecer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{correo}}\",\n  \"codigo\": \"{{codigo}}\",\n  \"password\": \"{{clave}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Clave cambiada', () => pm.expect(pm.response.json().status).to.eql('ok'));"
                 ]
               }
             }
@@ -209,7 +355,7 @@
           ]
         },
         {
-          "name": "Crear programa",
+          "name": "Crear programa (solo ADMIN, si no 403)",
           "request": {
             "method": "POST",
             "header": [
@@ -218,7 +364,7 @@
                 "value": "application/json"
               }
             ],
-            "description": "Inserta en bd_contenidos.programa. Aparece al recargar Programas en la app.",
+            "description": "Solo funciona con el token del administrador. Con otro rol el gateway responde 403.",
             "url": {
               "raw": "{{baseUrl}}/programas",
               "host": [
