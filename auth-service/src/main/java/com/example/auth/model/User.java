@@ -20,6 +20,11 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    // Uno de los 4 roles: ADMIN, DONANTE, VOLUNTARIO o EMPRESA
     @Column(nullable = false)
     private String role;
+
+    // Recuperación de contraseña: código de 6 dígitos y hasta cuándo sirve (milisegundos)
+    private String codigoRecuperacion;
+    private Long codigoExpira;
 }

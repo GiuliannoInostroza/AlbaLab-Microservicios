@@ -18,11 +18,13 @@ public class JwtService {
 //    private final Key key = Keys.hmacShaKeyFor("9f3c2a87d1e64b55c6f4ab90e1d73c5f2d89b7aa34df56e0a1bf92c47e68d12f".getBytes());
 
 
-    public String generateToken(String email) {
+    // El token lleva el correo (subject) y el rol: el gateway lee el rol para dar permisos
+    public String generateToken(String email, String role) {
         Date ahora = new Date();
         Date expiration = new Date(ahora.getTime() + 1000 * 60 * 60);
         return Jwts.builder()
         .subject(email)
+        .claim("role", role)
         .issuedAt(new Date())
         .expiration(expiration)
         .signWith(key)
